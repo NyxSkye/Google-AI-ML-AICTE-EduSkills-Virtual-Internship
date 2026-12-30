@@ -124,6 +124,26 @@ class MainActivity : AppCompatActivity(), View.OnClickListener {
         objectDetector.process(image)
             .addOnSuccessListener { results ->
                 debugPrint(results)
+
+                // Parse ML Kit's DetectedObject and create corresponding visualization data
+                val detectedObjects = results.map { obj ->
+                    var text = "Unknown"
+
+                    // Show the top confident detection result if it exists
+                    if (obj.labels.isNotEmpty()) {
+                        val firstLabel = obj.labels.first()
+                        text = "${firstLabel.text}, ${firstLabel.confidence.times(100).toInt()}%"
+                    }
+                    BoxWithText(obj.boundingBox, text)
+                }
+
+                // Draw the detection result on the input bitmap
+                val visualizedResult = drawDetectionResult(bitmap, detectedObjects)
+
+                // Show the detection result on the app screen
+                runOnUiThread {
+                    inputImageView.setImageBitmap(visualizedResult)
+                }
             }
             .addOnFailureListener { e ->
                 Log.e(TAG, e.message.toString())
