@@ -10,7 +10,7 @@
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
+ * See the specific language governing permissions and
  * limitations under the License.
  */
 
@@ -32,6 +32,9 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
 import androidx.exifinterface.media.ExifInterface
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.objects.ObjectDetection
+import com.google.mlkit.vision.objects.defaults.ObjectDetectorOptions
 import java.io.File
 import java.io.IOException
 import java.text.SimpleDateFormat
@@ -102,10 +105,40 @@ class MainActivity : AppCompatActivity(), View.OnClickListener {
     }
 
     /**
-     * ML Kit Object Detection function. We'll add ML Kit code here in the codelab.
+     * ML Kit Object Detection function.
      */
     private fun runObjectDetection(bitmap: Bitmap) {
+        // Step 1: create ML Kit's InputImage object
+        val image = InputImage.fromBitmap(bitmap, 0)
 
+        // Step 2: acquire detector object
+        val options = ObjectDetectorOptions.Builder()
+            .setDetectorMode(ObjectDetectorOptions.SINGLE_IMAGE_MODE)
+            .enableMultipleObjects()
+            .enableClassification()
+            .build()
+        val objectDetector = ObjectDetection.getClient(options)
+
+        // Step 3: feed given image to detector and setup callback
+        objectDetector.process(image)
+            .addOnSuccessListener { results ->
+                debugPrint(results)
+            }
+            .addOnFailureListener { e ->
+                Log.e(TAG, e.message.toString())
+            }
+    }
+
+    private fun debugPrint(detectedObjects: List<com.google.mlkit.vision.objects.DetectedObject>) {
+        detectedObjects.forEachIndexed { index, obj ->
+            val box = obj.boundingBox
+            Log.d(TAG, "Detected object: $index")
+            Log.d(TAG, " trackingId: ${obj.trackingId}")
+            Log.d(TAG, " boundingBox: (${box.left}, ${box.top}, ${box.right}, ${box.bottom})")
+            obj.labels.forEach { label ->
+                Log.d(TAG, " label: ${label.text}, confidence: ${label.confidence}")
+            }
+        }
     }
 
     /**
@@ -240,8 +273,8 @@ class MainActivity : AppCompatActivity(), View.OnClickListener {
      * Draw bounding boxes around objects together with the object's name.
      */
     private fun drawDetectionResult(
-            bitmap: Bitmap,
-            detectionResults: List<BoxWithText>
+        bitmap: Bitmap,
+        detectionResults: List<BoxWithText>
     ): Bitmap {
         val outputBitmap = bitmap.copy(Bitmap.Config.ARGB_8888, true)
         val canvas = Canvas(outputBitmap)
@@ -279,7 +312,6 @@ class MainActivity : AppCompatActivity(), View.OnClickListener {
         }
         return outputBitmap
     }
-
 }
 
 /**
