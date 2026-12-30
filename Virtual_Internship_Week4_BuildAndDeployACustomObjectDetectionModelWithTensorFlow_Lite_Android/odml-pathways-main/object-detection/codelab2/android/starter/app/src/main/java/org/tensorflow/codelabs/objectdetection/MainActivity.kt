@@ -41,6 +41,9 @@ import java.text.SimpleDateFormat
 import java.util.*
 import kotlin.math.max
 import kotlin.math.min
+import org.tensorflow.lite.support.image.TensorImage
+import org.tensorflow.lite.task.vision.detector.Detection
+import org.tensorflow.lite.task.vision.detector.ObjectDetector
 
 class MainActivity : AppCompatActivity(), View.OnClickListener {
     companion object {
@@ -112,8 +115,56 @@ class MainActivity : AppCompatActivity(), View.OnClickListener {
      * runObjectDetection(bitmap: Bitmap)
      *      TFLite Object Detection function
      */
+    /**
+     * runObjectDetection(bitmap: Bitmap)
+     *      TFLite Object Detection function
+     */
     private fun runObjectDetection(bitmap: Bitmap) {
-        //TODO: Add object detection code here
+        // Step 1: Create TFLite's TensorImage object
+        val image = TensorImage.fromBitmap(bitmap)
+
+        // Step 2: Initialize the detector object
+        val options = ObjectDetector.ObjectDetectorOptions.builder()
+            .setMaxResults(5)
+            .setScoreThreshold(0.5f)
+            .build()
+        val detector = ObjectDetector.createFromFileAndOptions(
+            this,
+            "model.tflite",
+            options
+        )
+
+        // Step 3: Feed given image to the model
+        val results = detector.detect(image)
+
+        // Step 4: Parse the detection result and print to Logcat
+        debugPrint(results)
+
+        // Optional: Map results to DetectionResult and draw boxes on the UI
+        val resultToDisplay = results.mapNotNull { obj ->
+            val category = obj.categories.firstOrNull() ?: return@mapNotNull null
+            val text = "${category.label}, ${(category.score * 100).toInt()}%"
+            DetectionResult(obj.boundingBox, text)
+        }
+        val imgWithResult = drawDetectionResult(bitmap, resultToDisplay)
+        runOnUiThread {
+            inputImageView.setImageBitmap(imgWithResult)
+        }
+    }
+
+    private fun debugPrint(results: List<Detection>) {
+        for ((i, obj) in results.withIndex()) {
+            val box = obj.boundingBox
+
+            Log.d(TAG, "Detected object: $i")
+            Log.d(TAG, "  boundingBox: (${box.left}, ${box.top}) - (${box.right}, ${box.bottom})")
+
+            for ((j, category) in obj.categories.withIndex()) {
+                Log.d(TAG, "    Label $j: ${category.label}")
+                val confidence: Int = (category.score * 100).toInt()
+                Log.d(TAG, "    Confidence: $confidence%")
+            }
+        }
     }
 
     /**
