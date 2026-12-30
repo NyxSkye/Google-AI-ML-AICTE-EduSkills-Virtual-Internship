@@ -33,6 +33,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
 import androidx.exifinterface.media.ExifInterface
 import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.objects.DetectedObject
 import com.google.mlkit.vision.objects.ObjectDetection
 import com.google.mlkit.vision.objects.defaults.ObjectDetectorOptions
 import java.io.File
@@ -129,14 +130,16 @@ class MainActivity : AppCompatActivity(), View.OnClickListener {
             }
     }
 
-    private fun debugPrint(detectedObjects: List<com.google.mlkit.vision.objects.DetectedObject>) {
-        detectedObjects.forEachIndexed { index, obj ->
-            val box = obj.boundingBox
+    private fun debugPrint(detectedObjects: List<DetectedObject>) {
+        detectedObjects.forEachIndexed { index, detectedObject ->
+            val box = detectedObject.boundingBox
+
             Log.d(TAG, "Detected object: $index")
-            Log.d(TAG, " trackingId: ${obj.trackingId}")
-            Log.d(TAG, " boundingBox: (${box.left}, ${box.top}, ${box.right}, ${box.bottom})")
-            obj.labels.forEach { label ->
-                Log.d(TAG, " label: ${label.text}, confidence: ${label.confidence}")
+            Log.d(TAG, " trackingId: ${detectedObject.trackingId}")
+            Log.d(TAG, " boundingBox: (${box.left}, ${box.top}) - (${box.right},${box.bottom})")
+            detectedObject.labels.forEach {
+                Log.d(TAG, " categories: ${it.text}")
+                Log.d(TAG, " confidence: ${it.confidence}")
             }
         }
     }
